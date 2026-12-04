@@ -1,0 +1,291 @@
+<div class="storage-page">
+  <!-- Heading -->
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">INFRASTRUCTURE MANAGEMENT</p>
+      <h1>Storage Nodes</h1>
+      <p class="subtitle">Monitor and manage distributed storage infrastructure.</p>
+    </div>
+
+    <div class="cluster-status">
+      <span class="pulse-dot"></span>
+      CLUSTER MONITORING
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span>Total Nodes</span>
+      <strong>{{ totalNodes }}</strong>
+      <small>Registered storage nodes</small>
+    </div>
+
+    <div class="summary-card">
+      <span>Online Nodes</span>
+      <strong class="green-text">{{ onlineNodes }}</strong>
+      <small>Currently operational</small>
+    </div>
+
+    <div class="summary-card">
+      <span>Offline Nodes</span>
+      <strong class="red-text">{{ offlineNodes }}</strong>
+      <small>Heartbeat unavailable</small>
+    </div>
+
+    <div class="summary-card">
+      <span>Total Chunks</span>
+      <strong>{{ totalChunks | number }}</strong>
+      <small>Stored across all nodes</small>
+    </div>
+  </div>
+
+  <!-- Cluster topology -->
+  <div class="panel topology-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>Cluster Topology</h3>
+        <p>Logical representation of storage node connections</p>
+      </div>
+
+      <span class="topology-label">5 REGISTERED NODES</span>
+    </div>
+
+    <div class="topology">
+      <svg class="connections" viewBox="0 0 800 280" preserveAspectRatio="none">
+        <line x1="400" y1="45" x2="400" y2="115" />
+        <line x1="400" y1="115" x2="100" y2="225" />
+        <line x1="400" y1="115" x2="250" y2="225" />
+        <line x1="400" y1="115" x2="550" y2="225" />
+        <line x1="400" y1="115" x2="700" y2="225" />
+      </svg>
+
+      <div class="metadata-node">
+        <span class="metadata-icon">M</span>
+        <div>
+          <strong>Metadata Manager</strong>
+          <small>File metadata and chunk mapping</small>
+        </div>
+      </div>
+
+      <div class="storage-node-positions">
+        @for (node of nodes; track node.id) {
+          <button
+            class="topology-node"
+            [class.offline]="node.status === 'Offline'"
+            [class.degraded]="node.status === 'Degraded'"
+            (click)="selectNode(node)"
+          >
+            <span class="topology-node-icon">
+              {{ node.id }}
+            </span>
+
+            <strong>Node {{ node.id }}</strong>
+
+            <span class="topology-status">
+              {{ node.status }}
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="topology-legend">
+      <span><i class="legend-online"></i> Online</span>
+      <span><i class="legend-offline"></i> Offline</span>
+      <span><i class="legend-degraded"></i> Degraded</span>
+    </div>
+  </div>
+
+  <!-- Cluster resources -->
+  <div class="resource-grid">
+    <div class="panel resource-card">
+      <div class="panel-heading">
+        <div>
+          <h3>Cluster Storage</h3>
+          <p>Total storage utilization</p>
+        </div>
+      </div>
+
+      <div class="resource-value">{{ clusterUtilization }}%</div>
+
+      <div class="progress-track">
+        <div class="progress-fill orange-fill" [style.width.%]="clusterUtilization"></div>
+      </div>
+
+      <div class="resource-footer">
+        <span>{{ totalUsed | number }} GB used</span>
+        <span>{{ totalCapacity | number }} GB total</span>
+      </div>
+    </div>
+
+    <div class="panel resource-card">
+      <div class="panel-heading">
+        <div>
+          <h3>Average CPU Usage</h3>
+          <p>Across available nodes</p>
+        </div>
+      </div>
+
+      <div class="resource-value">{{ averageCpu }}%</div>
+
+      <div class="progress-track">
+        <div class="progress-fill blue-fill" [style.width.%]="averageCpu"></div>
+      </div>
+
+      <div class="resource-footer">
+        <span>Average utilization</span>
+        <span>{{ onlineNodes + degradedNodes }} active</span>
+      </div>
+    </div>
+
+    <div class="panel resource-card">
+      <div class="panel-heading">
+        <div>
+          <h3>Average Memory</h3>
+          <p>RAM utilization</p>
+        </div>
+      </div>
+
+      <div class="resource-value">{{ averageMemory }}%</div>
+
+      <div class="progress-track">
+        <div class="progress-fill purple-fill" [style.width.%]="averageMemory"></div>
+      </div>
+
+      <div class="resource-footer">
+        <span>Average utilization</span>
+        <span>Active nodes only</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node list -->
+  <div class="panel node-list-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>Registered Nodes</h3>
+        <p>Individual storage node health and resource information</p>
+      </div>
+    </div>
+
+    <div class="node-table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>NODE</th>
+            <th>ADDRESS</th>
+            <th>STORAGE</th>
+            <th>CPU</th>
+            <th>MEMORY</th>
+            <th>CHUNKS</th>
+            <th>HEARTBEAT</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (node of nodes; track node.id) {
+            <tr>
+              <td>
+                <div class="node-name">
+                  <span class="node-icon">N{{ node.id }}</span>
+                  <strong>{{ node.name }}</strong>
+                </div>
+              </td>
+
+              <td>{{ node.ip }}:{{ node.port }}</td>
+
+              <td>
+                <div class="usage-cell">
+                  <span>{{ getUsage(node) }}%</span>
+                  <div class="mini-progress">
+                    <div [style.width.%]="getUsage(node)"></div>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ node.status === 'Offline' ? '—' : node.cpu + '%' }}</td>
+
+              <td>{{ node.status === 'Offline' ? '—' : node.memory + '%' }}</td>
+
+              <td>{{ node.chunks | number }}</td>
+
+              <td>{{ getHeartbeat(node) }}</td>
+
+              <td>
+                <span
+                  class="status-badge"
+                  [class.online]="node.status === 'Online'"
+                  [class.offline]="node.status === 'Offline'"
+                  [class.degraded]="node.status === 'Degraded'"
+                >
+                  {{ node.status }}
+                </span>
+              </td>
+
+              <td>
+                <button class="details-button" (click)="selectNode(node)">Details</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Node details -->
+  @if (selectedNode; as node) {
+    <div class="details-backdrop" (click)="closeDetails()">
+      <div class="details-modal" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">NODE INFORMATION</p>
+            <h2>{{ node.name }}</h2>
+          </div>
+
+          <button class="close-button" (click)="closeDetails()">×</button>
+        </div>
+
+        <div class="detail-grid">
+          <div>
+            <small>IP Address</small>
+            <strong>{{ node.ip }}:{{ node.port }}</strong>
+          </div>
+
+          <div>
+            <small>Status</small>
+            <strong>{{ node.status }}</strong>
+          </div>
+
+          <div>
+            <small>Capacity</small>
+            <strong>{{ node.capacity }} GB</strong>
+          </div>
+
+          <div>
+            <small>Used Storage</small>
+            <strong>{{ node.used }} GB</strong>
+          </div>
+
+          <div>
+            <small>Stored Chunks</small>
+            <strong>{{ node.chunks }}</strong>
+          </div>
+
+          <div>
+            <small>Last Heartbeat</small>
+            <strong>{{ getHeartbeat(node) }}</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="failure-button" (click)="toggleNode(node); closeDetails()">
+            {{ node.status === 'Online' ? 'Simulate Node Failure' : 'Restore Node' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

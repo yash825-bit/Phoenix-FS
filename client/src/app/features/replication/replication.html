@@ -1,0 +1,222 @@
+<div class="replication-page">
+  <!-- Heading -->
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">DATA REDUNDANCY MANAGEMENT</p>
+      <h1>Replication Manager</h1>
+      <p class="subtitle">Monitor chunk distribution and replica health across the cluster.</p>
+    </div>
+
+    <div class="factor-control">
+      <label for="replicationFactor">Replication Factor</label>
+      <select
+        id="replicationFactor"
+        [value]="replicationFactor"
+        (change)="setReplicationFactor($event)"
+      >
+        <option value="1">1 Replica</option>
+        <option value="2">2 Replicas</option>
+        <option value="3">3 Replicas</option>
+        <option value="4">4 Replicas</option>
+        <option value="5">5 Replicas</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Managed Files</span>
+      <strong>{{ totalFiles }}</strong>
+      <small>Files under replication</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Total Chunks</span>
+      <strong>{{ totalChunks }}</strong>
+      <small>Distributed data chunks</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Total Replicas</span>
+      <strong>{{ totalReplicas }}</strong>
+      <small>Including unavailable copies</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Healthy Chunks</span>
+      <strong class="green-text">{{ healthyChunks }}</strong>
+      <small>{{ underReplicatedChunks }} under-replicated</small>
+    </div>
+  </div>
+
+  <!-- Replication health -->
+  <div class="panel health-panel">
+    <div class="health-heading">
+      <div>
+        <h3>Replication Health</h3>
+        <p>Chunks meeting the configured replication factor</p>
+      </div>
+
+      <strong>{{ replicationHealth }}%</strong>
+    </div>
+
+    <div class="health-track">
+      <div class="health-fill" [style.width.%]="replicationHealth"></div>
+    </div>
+
+    <div class="health-footer">
+      <span>{{ healthyChunks }} healthy chunks</span>
+      <span>{{ underReplicatedChunks }} need attention</span>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="replication-layout">
+    <!-- File list -->
+    <div class="panel file-panel">
+      <div class="section-heading">
+        <h3>Replicated Files</h3>
+        <span>{{ files.length }} FILES</span>
+      </div>
+
+      @for (file of files; track file.id) {
+        <button
+          class="file-item"
+          [class.selected]="selectedFileId === file.id"
+          (click)="selectFile(file.id)"
+        >
+          <div class="file-info">
+            <span class="file-icon">FILE</span>
+
+            <div>
+              <strong>{{ file.name }}</strong>
+              <small> {{ file.chunks.length }} chunks · {{ file.size }} </small>
+            </div>
+          </div>
+
+          <div class="file-health">
+            <span> {{ getHealthyChunks(file) }}/{{ file.chunks.length }} </span>
+            <small>Healthy</small>
+          </div>
+        </button>
+      }
+    </div>
+
+    <!-- Chunk details -->
+    <div class="panel chunk-panel">
+      @if (selectedFile; as file) {
+        <div class="section-heading chunk-heading">
+          <div>
+            <h3>{{ file.name }}</h3>
+            <p>Chunk-level replica placement</p>
+          </div>
+
+          <span class="file-size">{{ file.size }}</span>
+        </div>
+
+        @for (chunk of file.chunks; track chunk.id) {
+          <div class="chunk-card">
+            <div class="chunk-header">
+              <div>
+                <strong>{{ chunk.id }}</strong>
+                <small>
+                  {{ getAvailableCount(chunk) }}/{{ replicationFactor }}
+                  available replicas
+                </small>
+              </div>
+
+              <span
+                class="status"
+                [class.healthy]="isHealthy(chunk)"
+                [class.warning]="isUnderReplicated(chunk)"
+              >
+                {{ getChunkStatus(chunk) }}
+              </span>
+            </div>
+
+            <div class="replica-list">
+              @for (replica of chunk.replicas; track replica.nodeId) {
+                <div class="replica-item" [class.unavailable]="!replica.available">
+                  <div class="replica-node">
+                    <span class="replica-icon">N{{ replica.nodeId }}</span>
+
+                    <div>
+                      <strong>{{ getNodeName(replica.nodeId) }}</strong>
+                      <small>
+                        {{ replica.available ? 'Replica available' : 'Replica unavailable' }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div class="replica-actions">
+                    <span
+                      class="replica-status"
+                      [class.available]="replica.available"
+                      [class.failed]="!replica.available"
+                    >
+                      {{ replica.available ? 'Active' : 'Failed' }}
+                    </span>
+
+                    <button class="simulate-button" (click)="toggleReplica(chunk, replica)">
+                      {{ replica.available ? 'Fail' : 'Restore' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (isUnderReplicated(chunk)) {
+              <button class="repair-button" (click)="restoreReplica(chunk)">
+                + Create Replacement Replica
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <p>Select a file to view its replicas.</p>
+      }
+    </div>
+  </div>
+
+  <!-- Node distribution -->
+  <div class="panel distribution-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Replica Distribution</h3>
+        <p>Number of chunks placed on each storage node</p>
+      </div>
+    </div>
+
+    <div class="distribution-grid">
+      @for (node of nodes; track node.id) {
+        <div class="distribution-card">
+          <div class="distribution-top">
+            <span class="node-icon">N{{ node.id }}</span>
+            <strong>{{ node.name }}</strong>
+          </div>
+
+          <div class="distribution-number">
+            {{ getNodeDistribution(node.id) }}
+            <small>chunks</small>
+          </div>
+
+          <div class="distribution-track">
+            <div
+              [style.width.%]="totalChunks ? (getNodeDistribution(node.id) / totalChunks) * 100 : 0"
+            ></div>
+          </div>
+
+          <small class="node-address">{{ node.ip }}</small>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="demo-notice">
+    <strong>Simulation mode</strong>
+    <span>
+      Replica failures and recovery are simulated locally. No physical storage nodes are modified.
+    </span>
+  </div>
+</div>

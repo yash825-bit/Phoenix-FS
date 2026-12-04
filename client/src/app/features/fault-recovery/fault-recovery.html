@@ -1,0 +1,258 @@
+<div class="recovery-page">
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">FAULT TOLERANCE & RESILIENCE</p>
+      <h1>Fault Recovery</h1>
+      <p class="subtitle">Monitor node failures and restore distributed storage availability.</p>
+    </div>
+
+    <button class="simulate-all-button" (click)="simulateRandomFailure()">
+      <span>⚡</span> Simulate Random Failure
+    </button>
+  </div>
+
+  <!-- STATISTICS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Cluster Health</span>
+      <strong class="green-text">{{ clusterHealth }}%</strong>
+      <small>Overall node availability</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Online Nodes</span>
+      <strong class="green-text">{{ onlineNodes }}/{{ nodes.length }}</strong>
+      <small>Currently operational</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Failed Nodes</span>
+      <strong class="red-text">{{ failedNodes }}</strong>
+      <small>Heartbeat unavailable</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Affected Chunks</span>
+      <strong class="orange-text">{{ affectedChunks }}</strong>
+      <small>Require replica attention</small>
+    </div>
+  </div>
+
+  <!-- CLUSTER HEALTH -->
+  <div class="panel health-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Cluster Availability</h3>
+        <p>Current operational status of the storage cluster</p>
+      </div>
+
+      <span
+        class="status"
+        [class.status-good]="failedNodes === 0"
+        [class.status-warning]="failedNodes > 0"
+      >
+        {{ failedNodes === 0 ? 'CLUSTER HEALTHY' : 'ATTENTION REQUIRED' }}
+      </span>
+    </div>
+
+    <div class="health-track">
+      <div
+        class="health-fill"
+        [class.health-warning]="failedNodes > 0"
+        [style.width.%]="clusterHealth"
+      ></div>
+    </div>
+
+    <div class="health-footer">
+      <span>{{ onlineNodes }} operational nodes</span>
+      <span>{{ failedNodes }} failed nodes</span>
+    </div>
+  </div>
+
+  <!-- NODE MONITORING -->
+  <div class="panel nodes-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Storage Node Monitoring</h3>
+        <p>Node availability and heartbeat status</p>
+      </div>
+
+      <span class="count-badge"> {{ nodes.length }} REGISTERED NODES </span>
+    </div>
+
+    <div class="nodes-grid">
+      @for (node of nodes; track node.id) {
+        <div class="node-card" [class.node-failed]="!node.online">
+          <div class="node-top">
+            <div class="node-icon">N{{ node.id }}</div>
+
+            <span class="node-status" [class.online]="node.online" [class.offline]="!node.online">
+              {{ node.online ? 'Online' : 'Offline' }}
+            </span>
+          </div>
+
+          <h4>{{ node.name }}</h4>
+          <p class="node-ip">{{ node.ip }}</p>
+
+          <div class="heartbeat">
+            <span>●</span>
+            Heartbeat: {{ node.heartbeat }}
+          </div>
+
+          @if (node.online) {
+            <button class="fail-button" (click)="simulateFailure(node)">Simulate Failure</button>
+          } @else {
+            <button class="restore-button" (click)="restoreNode(node)">Restore Node</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- RECOVERY MANAGEMENT -->
+  <div class="recovery-layout">
+    <div class="panel affected-panel">
+      <div class="section-heading">
+        <div>
+          <h3>Replica Recovery</h3>
+          <p>Chunks that need additional available replicas</p>
+        </div>
+
+        <span class="count-badge"> {{ affectedChunks }} AFFECTED </span>
+      </div>
+
+      @if (affectedChunks > 0) {
+        @for (chunk of chunks; track chunk.id) {
+          @if (!isChunkHealthy(chunk)) {
+            <div class="affected-chunk">
+              <div class="chunk-info">
+                <strong>{{ chunk.id }}</strong>
+                <small>{{ chunk.fileName }}</small>
+              </div>
+
+              <div class="chunk-replicas">
+                <strong> {{ getAvailableReplicas(chunk) }}/{{ replicationFactor }} </strong>
+                <small>Available replicas</small>
+              </div>
+
+              <button class="repair-button" (click)="repairChunk(chunk)">Repair</button>
+            </div>
+          }
+        }
+
+        <button class="repair-all-button" (click)="repairAllChunks()">
+          Repair All Affected Chunks
+        </button>
+      } @else {
+        <div class="empty-state">
+          <div class="success-icon">✓</div>
+          <strong>All chunks are healthy</strong>
+          <p>No replica recovery is currently required.</p>
+        </div>
+      }
+    </div>
+
+    <!-- RECOVERY SUMMARY -->
+    <div class="panel summary-panel">
+      <div class="section-heading">
+        <div>
+          <h3>Recovery Summary</h3>
+          <p>Current data availability</p>
+        </div>
+      </div>
+
+      <div class="summary-item">
+        <span>Healthy Chunks</span>
+        <strong class="green-text"> {{ healthyChunks }}/{{ totalChunks }} </strong>
+      </div>
+
+      <div class="summary-item">
+        <span>Under-replicated</span>
+        <strong class="orange-text">
+          {{ affectedChunks }}
+        </strong>
+      </div>
+
+      <div class="summary-item">
+        <span>Total Replicas</span>
+        <strong>{{ totalReplicas }}</strong>
+      </div>
+
+      <div class="summary-item">
+        <span>Replication Factor</span>
+        <strong>{{ replicationFactor }}x</strong>
+      </div>
+
+      <div class="summary-progress">
+        <div class="summary-progress-track">
+          <div [style.width.%]="healthyChunkPercentage"></div>
+        </div>
+
+        <small>{{ healthyChunkPercentage }}% chunk health</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVENT LOGS -->
+  <div class="panel events-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Recovery Event Logs</h3>
+        <p>Recent cluster events and recovery operations</p>
+      </div>
+
+      <button class="clear-button" (click)="clearEvents()">Clear Logs</button>
+    </div>
+
+    @if (events.length > 0) {
+      <div class="event-list">
+        @for (event of events; track event.id) {
+          <div class="event-item">
+            <div
+              class="event-icon"
+              [class.failure-event]="event.type === 'FAILURE'"
+              [class.recovery-event]="event.type === 'RECOVERY'"
+              [class.repair-event]="event.type === 'REPAIR'"
+            >
+              @switch (event.type) {
+                @case ('FAILURE') {
+                  ✕
+                }
+                @case ('RECOVERY') {
+                  ↻
+                }
+                @case ('REPAIR') {
+                  ✓
+                }
+                @default {
+                  i
+                }
+              }
+            </div>
+
+            <div class="event-message">
+              <strong>{{ event.type }}</strong>
+              <p>{{ event.message }}</p>
+            </div>
+
+            <span class="event-time">{{ event.time }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <strong>No recent events</strong>
+        <p>Cluster events will appear here.</p>
+      </div>
+    }
+  </div>
+
+  <div class="demo-notice">
+    <strong>Simulation Mode</strong>
+    <span>
+      Node failures, heartbeat changes and replica repairs are simulated in browser memory. Actual
+      failure detection and data recovery will be implemented in the Java backend.
+    </span>
+  </div>
+</div>

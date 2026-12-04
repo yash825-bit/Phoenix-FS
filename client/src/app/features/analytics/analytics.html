@@ -1,0 +1,308 @@
+<div class="analytics-page">
+  <!-- HEADER -->
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">SYSTEM PERFORMANCE & INSIGHTS</p>
+      <h1>Analytics</h1>
+      <p class="subtitle">Analyze storage utilization, cluster performance and system health.</p>
+    </div>
+
+    <div class="period-selector">
+      <button
+        *ngFor="let period of ['24 Hours', '7 Days', '30 Days']"
+        [class.active]="selectedPeriod === period"
+        (click)="changePeriod(period)"
+      >
+        {{ period }}
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP STATISTICS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Storage</span>
+      <strong>{{ totalCapacity }} TB</strong>
+      <small>Cluster capacity</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Storage Used</span>
+      <strong class="orange-text">{{ usedStorage }} TB</strong>
+      <small>{{ storagePercentage }}% utilization</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Total Files</span>
+      <strong>{{ totalFiles | number }}</strong>
+      <small>Managed by Phenix-FS</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Total Replicas</span>
+      <strong class="green-text">{{ totalReplicas | number }}</strong>
+      <small>Across the cluster</small>
+    </div>
+  </div>
+
+  <!-- STORAGE UTILIZATION -->
+  <div class="panel storage-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Storage Utilization</h3>
+        <p>Overall cluster storage consumption</p>
+      </div>
+
+      <span class="count-badge">LIVE OVERVIEW</span>
+    </div>
+
+    <div class="storage-overview">
+      <div class="storage-chart">
+        <div
+          class="donut-chart"
+          [style.background]="
+            'conic-gradient(#f47b38 0% ' +
+            storagePercentage +
+            '%, #29384c ' +
+            storagePercentage +
+            '% 100%)'
+          "
+        >
+          <div class="donut-inner">
+            <strong>{{ storagePercentage }}%</strong>
+            <small>UTILIZED</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="storage-details">
+        <div class="storage-detail">
+          <span class="legend orange"></span>
+          <div>
+            <strong>Used Storage</strong>
+            <small>{{ usedStorage }} TB</small>
+          </div>
+        </div>
+
+        <div class="storage-detail">
+          <span class="legend grey"></span>
+          <div>
+            <strong>Available Storage</strong>
+            <small>{{ availableStorage }} TB</small>
+          </div>
+        </div>
+
+        <div class="storage-detail">
+          <span class="legend green"></span>
+          <div>
+            <strong>Total Capacity</strong>
+            <small>{{ totalCapacity }} TB</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NODE DISTRIBUTION -->
+  <div class="panel node-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Node-wise Storage Distribution</h3>
+        <p>Storage utilization across individual nodes</p>
+      </div>
+
+      <span class="count-badge">5 NODES</span>
+    </div>
+
+    <div class="node-chart">
+      @for (node of nodes; track node.id; let i = $index) {
+        <div class="node-row">
+          <div class="node-label">
+            <strong>{{ node.name }}</strong>
+            <span>{{ node.used }} / {{ node.capacity }} TB</span>
+          </div>
+
+          <div class="node-track">
+            <div class="node-fill" [style.width.%]="nodePercentages[i]"></div>
+          </div>
+
+          <span class="node-percentage"> {{ nodePercentages[i] }}% </span>
+
+          <span class="online-label">{{ node.status }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- THROUGHPUT -->
+  <div class="panel throughput-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Network Throughput</h3>
+        <p>Upload and download activity (MB/s)</p>
+      </div>
+
+      <div class="chart-legend">
+        <span><i class="upload-dot"></i> Upload</span>
+        <span><i class="download-dot"></i> Download</span>
+      </div>
+    </div>
+
+    <div class="throughput-chart">
+      <div class="chart-bars">
+        @for (item of throughput; track item.time) {
+          <div class="bar-group">
+            <div class="bars">
+              <div
+                class="bar upload-bar"
+                [style.height.%]="(item.upload / maxThroughput) * 100"
+                [title]="'Upload: ' + item.upload + ' MB/s'"
+              ></div>
+
+              <div
+                class="bar download-bar"
+                [style.height.%]="(item.download / maxThroughput) * 100"
+                [title]="'Download: ' + item.download + ' MB/s'"
+              ></div>
+            </div>
+
+            <span>{{ item.time }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="throughput-footer">
+      <div>
+        <small>Average Upload</small>
+        <strong>64.6 MB/s</strong>
+      </div>
+
+      <div>
+        <small>Average Download</small>
+        <strong>89.3 MB/s</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPLICATION AND FAULT ANALYTICS -->
+  <div class="bottom-grid">
+    <div class="panel">
+      <div class="section-heading">
+        <div>
+          <h3>Replication Analytics</h3>
+          <p>Replica availability across the cluster</p>
+        </div>
+      </div>
+
+      <div class="replication-percentage">{{ replicaHealth }}%</div>
+
+      <div class="replication-track">
+        <div class="replication-fill" [style.width.%]="replicaHealth"></div>
+      </div>
+
+      <div class="replica-stat">
+        <span>Healthy Replicas</span>
+        <strong class="green-text">
+          {{ healthyReplicas | number }}
+        </strong>
+      </div>
+
+      <div class="replica-stat">
+        <span>Unhealthy Replicas</span>
+        <strong class="red-text">
+          {{ unhealthyReplicas }}
+        </strong>
+      </div>
+
+      <div class="replica-stat">
+        <span>Total Chunks</span>
+        <strong>{{ totalChunks | number }}</strong>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-heading">
+        <div>
+          <h3>Fault & Recovery Statistics</h3>
+          <p>Cluster reliability metrics</p>
+        </div>
+      </div>
+
+      <div class="fault-stat">
+        <span>Total Failures</span>
+        <strong class="red-text">{{ totalFailures }}</strong>
+      </div>
+
+      <div class="fault-stat">
+        <span>Successful Recoveries</span>
+        <strong class="green-text">{{ successfulRecoveries }}</strong>
+      </div>
+
+      <div class="fault-stat">
+        <span>Pending Recoveries</span>
+        <strong class="orange-text">{{ pendingRecoveries }}</strong>
+      </div>
+
+      <div class="recovery-rate">
+        <span>Recovery Success Rate</span>
+        <strong> {{ ((successfulRecoveries / totalFailures) * 100).toFixed(1) }}% </strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT EVENTS -->
+  <div class="panel events-panel">
+    <div class="section-heading">
+      <div>
+        <h3>Recent System Activity</h3>
+        <p>Latest events across Phenix-FS</p>
+      </div>
+    </div>
+
+    <div class="event-list">
+      @for (event of recentEvents; track event.id) {
+        <div class="event-item">
+          <div
+            class="event-icon"
+            [class.failure]="event.type === 'FAILURE'"
+            [class.recovery]="event.type === 'RECOVERY'"
+            [class.replication]="event.type === 'REPLICATION'"
+            [class.upload]="event.type === 'UPLOAD'"
+          >
+            @switch (event.type) {
+              @case ('FAILURE') {
+                ✕
+              }
+              @case ('RECOVERY') {
+                ↻
+              }
+              @case ('REPLICATION') {
+                ⧉
+              }
+              @case ('UPLOAD') {
+                ↑
+              }
+            }
+          </div>
+
+          <div class="event-info">
+            <strong>{{ event.type }}</strong>
+            <p>{{ event.message }}</p>
+          </div>
+
+          <span class="event-time">{{ event.time }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- DEMO NOTICE -->
+  <div class="demo-notice">
+    <strong>Analytics Simulation</strong>
+    <span>
+      All metrics currently use demonstration data. Live monitoring will be connected to the Java
+      backend in the next development phase.
+    </span>
+  </div>
+</div>

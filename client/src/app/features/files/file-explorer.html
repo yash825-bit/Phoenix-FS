@@ -1,0 +1,162 @@
+<div class="file-explorer">
+  <!-- Page heading -->
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">STORAGE MANAGEMENT</p>
+      <h1>File Explorer</h1>
+      <p class="subtitle">Manage and monitor files across your storage cluster.</p>
+    </div>
+
+    <button class="upload-button" (click)="openFilePicker(fileInput)">+ Upload Files</button>
+
+    <input #fileInput type="file" multiple hidden (change)="onFileSelected($event)" />
+  </div>
+
+  <!-- Statistics -->
+  <div class="file-stats">
+    <div class="stat-card">
+      <span>Total Files</span>
+      <strong>{{ totalSize }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span>Healthy Files</span>
+      <strong class="green-text">{{ healthyFiles }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span>Total Replicas</span>
+      <strong>{{ totalReplicas }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span>Pending Replication</span>
+      <strong class="orange-text">
+        {{ pendingFiles }}
+      </strong>
+    </div>
+  </div>
+
+  <!-- Upload zone -->
+  <div
+    class="upload-zone"
+    [class.dragging]="isDragging"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <div class="upload-icon">↑</div>
+
+    <h3>Drag and drop files here</h3>
+
+    <p>Or browse files from your computer</p>
+
+    <button class="browse-button" (click)="openFilePicker(fileInput)">Browse Files</button>
+
+    <small> Demo upload · Files are currently stored in browser memory only </small>
+  </div>
+
+  <!-- File table -->
+  <div class="file-panel">
+    <div class="file-toolbar">
+      <div>
+        <h3>Stored Files</h3>
+        <p>Browse your available files</p>
+      </div>
+
+      <div class="filters">
+        <input type="text" placeholder="Search files..." (input)="onSearch($event)" />
+
+        <select (change)="onCategoryChange($event)">
+          <option>All Files</option>
+          <option>PDF</option>
+          <option>DOCX</option>
+          <option>ZIP</option>
+          <option>SQL</option>
+          <option>PNG</option>
+          <option>JSON</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>FILE NAME</th>
+            <th>TYPE</th>
+            <th>SIZE</th>
+            <th>UPLOADED</th>
+            <th>REPLICAS</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (file of filteredFiles; track file.id) {
+            <tr>
+              <td>
+                <div class="file-name">
+                  <span
+                    class="file-icon"
+                    [class.pdf]="file.type === 'PDF'"
+                    [class.image]="file.type === 'PNG'"
+                    [class.archive]="file.type === 'ZIP'"
+                  >
+                    {{ file.type }}
+                  </span>
+
+                  <strong>{{ file.name }}</strong>
+                </div>
+              </td>
+
+              <td>{{ file.type }}</td>
+
+              <td>{{ file.size }}</td>
+
+              <td>{{ file.uploaded }}</td>
+
+              <td>
+                <span class="replica-count">
+                  {{ file.replicas }}
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="file-status"
+                  [class.healthy]="file.status === 'Healthy'"
+                  [class.degraded]="file.status === 'Degraded'"
+                  [class.pending]="file.status === 'Pending'"
+                >
+                  {{ file.status }}
+                </span>
+              </td>
+
+              <td>
+                <div class="actions">
+                  <button class="action-button" title="Download" (click)="downloadFile(file)">
+                    ↓
+                  </button>
+
+                  <button class="action-button delete" title="Delete" (click)="deleteFile(file.id)">
+                    ×
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+
+          @if (filteredFiles.length === 0) {
+            <tr>
+              <td colspan="7" class="empty-state">No files found.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">Showing {{ filteredFiles.length }} of {{ files.length }} files</div>
+  </div>
+</div>
