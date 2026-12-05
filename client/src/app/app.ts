@@ -23,17 +23,18 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './app.css',
 })
 export class App {
-  activePage = 'Overview';
+  // activePage = 'Overview';
+  activePage = 'File Explorer';
 
   isProfileMenuOpen = false;
 
   navigation = [
-    { name: 'Overview', icon: '◫' },
+    // { name: 'Overview', icon: '◫' },
     { name: 'File Explorer', icon: '▤' },
-    { name: 'Storage Nodes', icon: '▦' },
-    { name: 'Replication', icon: '⧉' },
-    { name: 'Fault Recovery', icon: '⟳' },
-    { name: 'Analytics', icon: '▥' },
+    // { name: 'Storage Nodes', icon: '▦' },
+    // { name: 'Replication', icon: '⧉' },
+    // { name: 'Fault Recovery', icon: '⟳' },
+    // { name: 'Analytics', icon: '▥' },
   ];
 
   selectPage(page: string) {
