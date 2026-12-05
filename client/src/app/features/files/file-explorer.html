@@ -13,7 +13,7 @@
   </div>
 
   <!-- Statistics -->
-  <div class="file-stats">
+  <!-- <div class="file-stats">
     <div class="stat-card">
       <span>Total Files</span>
       <strong>{{ totalSize }}</strong>
@@ -35,16 +35,23 @@
         {{ pendingFiles }}
       </strong>
     </div>
-  </div>
+  </div> -->
 
   <!-- Upload zone -->
-  <div
+  <!-- <div
     class="upload-zone"
     [class.dragging]="isDragging"
     (dragover)="onDragOver($event)"
     (dragleave)="onDragLeave($event)"
     (drop)="onDrop($event)"
-  >
+  > --><!-- Change [class.dragging]="isDragging" to: -->
+<div
+  class="upload-zone"
+  [class.dragging]="isDragging()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
     <div class="upload-icon">↑</div>
 
     <h3>Drag and drop files here</h3>
@@ -64,7 +71,7 @@
         <p>Browse your available files</p>
       </div>
 
-      <div class="filters">
+      <!-- <div class="filters">
         <input type="text" placeholder="Search files..." (input)="onSearch($event)" />
 
         <select (change)="onCategoryChange($event)">
@@ -76,7 +83,7 @@
           <option>PNG</option>
           <option>JSON</option>
         </select>
-      </div>
+      </div> -->
     </div>
 
     <div class="table-wrapper">
@@ -85,27 +92,27 @@
           <tr>
             <th>FILE NAME</th>
             <th>TYPE</th>
-            <th>SIZE</th>
-            <th>UPLOADED</th>
-            <th>REPLICAS</th>
-            <th>STATUS</th>
+            <!-- <th>SIZE</th>
+            <th>UPLOADED</th> -->
+            <!-- <th>REPLICAS</th> -->
+            <!-- <th>STATUS</th> -->
             <th>ACTIONS</th>
           </tr>
         </thead>
 
         <tbody>
-          @for (file of filteredFiles; track file.id) {
+          @for (file of filteredFiles(); track file.id) {
             <tr>
               <td>
                 <div class="file-name">
-                  <span
+                  <!-- <span
                     class="file-icon"
                     [class.pdf]="file.type === 'PDF'"
                     [class.image]="file.type === 'PNG'"
                     [class.archive]="file.type === 'ZIP'"
                   >
                     {{ file.type }}
-                  </span>
+                  </span> -->
 
                   <strong>{{ file.name }}</strong>
                 </div>
@@ -113,17 +120,17 @@
 
               <td>{{ file.type }}</td>
 
-              <td>{{ file.size }}</td>
+              <!-- <td>{{ file.size }}</td>
 
-              <td>{{ file.uploaded }}</td>
+              <td>{{ file.uploaded }}</td> -->
 
-              <td>
+              <!-- <td>
                 <span class="replica-count">
                   {{ file.replicas }}
                 </span>
-              </td>
+              </td> -->
 
-              <td>
+              <!-- <td>
                 <span
                   class="file-status"
                   [class.healthy]="file.status === 'Healthy'"
@@ -132,7 +139,7 @@
                 >
                   {{ file.status }}
                 </span>
-              </td>
+              </td> -->
 
               <td>
                 <div class="actions">
@@ -148,7 +155,7 @@
             </tr>
           }
 
-          @if (filteredFiles.length === 0) {
+          @if (filteredFiles().length === 0) {
             <tr>
               <td colspan="7" class="empty-state">No files found.</td>
             </tr>
@@ -157,6 +164,6 @@
       </table>
     </div>
 
-    <div class="table-footer">Showing {{ filteredFiles.length }} of {{ files.length }} files</div>
+    <div class="table-footer">Showing {{ filteredFiles().length }} of {{ files().length }} files</div>
   </div>
 </div>
